@@ -197,6 +197,7 @@ void Server::processBufferedRequests(Client &client) {
     client.recv_buffer.clear();
 
     if (client.request.hasError()) {
+        std::cerr << "[ERR] " << client.request.error_msg << std::endl;
         client.parser.reset();
         client.send_buffer = buildErrorResponse(client, client.request.error_msg);
         client.keep_alive  = false;
@@ -205,6 +206,11 @@ void Server::processBufferedRequests(Client &client) {
     }
 
     // Early CGI start: headers compleet maar body nog niet volledig ontvangen
+    // Enkel printen als er een body verwacht wordt
+    if (client.request.content_length > 0)
+        std::cerr << "[X] state=" << client.request.state
+                  << " cl=" << client.request.content_length
+                  << " uri=" << client.request.uri << std::endl;
     if (!client.cgi_running
         && client.request.state == PARSE_BODY
         && client.request.content_length > 0) {
